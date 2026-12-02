@@ -1,5 +1,6 @@
 {
   config,
+  lib,
   pkgs,
   inputs,
   ...
@@ -44,6 +45,14 @@ in
   ];
 
   programs.plasma.enable = true;
+
+  home.activation.krohnkiteNotShadowed = lib.hm.dag.entryBefore [ "writeBoundary" ] ''
+    shadow="${config.xdg.dataHome}/kwin/scripts/krohnkite"
+    if [ -e "$shadow" ]; then
+      errorEcho "$shadow shadows the Nix-provided Krohnkite; remove it."
+      exit 1
+    fi
+  '';
 
   home.packages = [
     krohnkite
