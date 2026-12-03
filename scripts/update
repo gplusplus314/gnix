@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Updates gnix and the current host's flake inputs, applies, then commits and
+# pushes both lock files. Nothing is committed if the apply fails.
+#
+# Usage:
+#   scripts/update          # host from hostname, flake at hosts/<hostname>
+#   scripts/update <host>
+set -euo pipefail
+
+gnix="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+if [[ $# -gt 0 ]]; then
+  host="$1"
+elif [[ $(uname) == Darwin ]]; then
+  host="$(scutil --get LocalHostName)"
+else
+  host="$(hostname -s)"
+fi
+hostdir="$gnix/hosts/$host"
+
+[[ -x $hostdir/apply ]] || { echo "no host flake with ./apply at $hostdir" >&2; exit 1; }
+for repo in "$gnix" "$hostdir"; do
+  if ! git -C "$repo" diff --quiet HEAD; then
+    echo "$repo has uncommitted changes" >&2
+    exit 1
+  fi
+done
+
+echo "==> updating gnix inputs" >&2
+nix flake update --flake "$gnix"
+
+echo "==> updating $host inputs except gnix" >&2
+mapfile -t inputs < <(nix eval --raw --impure --expr "
+  builtins.concatStringsSep \"\n\" (builtins.filter (n: n != \"gnix\") (builtins.attrNames
+    (builtins.fromJSON (builtins.readFile $hostdir/flake.lock)).nodes.root.inputs))")
+if ((${#inputs[@]})); then
+  nix flake update --flake "$hostdir" "${inputs[@]}"
+fi
+
+echo "==> applying $host" >&2
+"$hostdir/apply"
+
+commit_lock() {
+  if git -C "$1" diff --quiet HEAD -- flake.lock; then
+    echo "==> $1: flake.lock unchanged" >&2
+  else
+    git -C "$1" commit -m "Update flake inputs" -- flake.lock
+    git -C "$1" push
+  fi
+}
+
+commit_lock "$gnix"
+nix flake update --flake "$hostdir" gnix
+commit_lock "$hostdir"

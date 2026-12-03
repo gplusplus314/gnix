@@ -18,6 +18,7 @@ belong in the private host repo.
 nix develop                      # once: installs the pre-commit hooks
 nix fmt                          # format (nixfmt-tree via treefmt)
 nix flake check --no-build       # evaluate all outputs (also a pre-commit hook)
+scripts/update                   # update gnix + hosts/<hostname> inputs, apply, commit + push locks
 scripts/portable                 # build + activate a portable home config from this checkout
 nix build .#homeConfigurations.portable.activationPackage --impure   # build only
 ```
