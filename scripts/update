@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Updates gnix and the current host's flake inputs, applies, then commits and
-# pushes both lock files. Nothing is committed if the apply fails.
+# pushes both lock files, and prints a summary. Lock files are committed if the
+# new system was activated, even if some services failed to restart.
 #
 # Usage:
 #   scripts/update          # host from hostname, flake at hosts/<hostname>
@@ -19,11 +20,83 @@ hostdir="$gnix/hosts/$host"
 
 [[ -x $hostdir/apply ]] || { echo "no host flake with ./apply at $hostdir" >&2; exit 1; }
 for repo in "$gnix" "$hostdir"; do
-  if ! git -C "$repo" diff --quiet HEAD; then
-    echo "$repo has uncommitted changes" >&2
+  if [[ -n $(git -C "$repo" status --porcelain --untracked-files=no -- . ':!flake.lock') ]]; then
+    echo "$repo has uncommitted changes besides flake.lock" >&2
     exit 1
   fi
 done
+
+gnix_base="$(git -C "$gnix" rev-parse HEAD)"
+host_base="$(git -C "$hostdir" rev-parse HEAD)"
+
+current_system() { readlink /run/current-system 2>/dev/null || true; }
+failed_units() {
+  command -v systemctl >/dev/null || return 0
+  systemctl list-units --state=failed --plain --no-legend --full | awk '{print $1}' | paste -sd' ' -
+}
+
+changed_inputs() {
+  local old
+  old="$(git -C "$1" show "$2:flake.lock" 2>/dev/null)" || return 0
+  OLD_LOCK="$old" NEW_LOCK="$(<"$1/flake.lock")" nix eval --raw --impure --expr '
+    let
+      old = builtins.fromJSON (builtins.getEnv "OLD_LOCK");
+      new = builtins.fromJSON (builtins.getEnv "NEW_LOCK");
+      locked =
+        lock: name:
+        let
+          node = lock.nodes.root.inputs.${name} or null;
+        in
+        if builtins.isString node then lock.nodes.${node}.locked or null else null;
+      names = builtins.attrNames new.nodes.root.inputs;
+    in
+    builtins.concatStringsSep ", " (builtins.filter (n: locked old n != locked new n) names)'
+}
+
+commit_lock() {
+  local repo="$1" var="$2"
+  if git -C "$repo" diff --quiet HEAD -- flake.lock; then
+    printf -v "$var" "flake.lock unchanged"
+  elif git -C "$repo" commit -q -m "Update flake inputs" -- flake.lock; then
+    printf -v "$var" "flake.lock committed"
+  else
+    printf -v "$var" "flake.lock modified, commit failed"
+    return 1
+  fi
+  if [[ -n $(git -C "$repo" rev-list '@{u}..HEAD' 2>/dev/null) ]]; then
+    if git -C "$repo" push -q; then
+      printf -v "$var" "%s, pushed" "${!var}"
+    else
+      printf -v "$var" "%s, push failed" "${!var}"
+      return 1
+    fi
+  fi
+}
+
+system_status="not applied"
+gnix_status="flake.lock not committed"
+host_status="flake.lock not committed"
+hint=""
+
+summary() {
+  local rc=$?
+  local gnix_inputs host_inputs
+  gnix_inputs="$(changed_inputs "$gnix" "$gnix_base" || true)"
+  host_inputs="$(changed_inputs "$hostdir" "$host_base" || true)"
+  {
+    echo
+    echo "==> summary ($host)"
+    printf '  %-8s %s\n' "system:" "$system_status" \
+      "gnix:" "$gnix_status${gnix_inputs:+ (inputs: $gnix_inputs)}" \
+      "$host:" "$host_status${host_inputs:+ (inputs: $host_inputs)}"
+    if ((rc != 0)) && [[ -z $hint ]]; then
+      hint="fix the error above, then rerun scripts/update"
+    fi
+    [[ -z $hint ]] || printf '  %-8s %s\n' "next:" "$hint"
+  } >&2
+  exit "$rc"
+}
+trap summary EXIT
 
 echo "==> updating gnix inputs" >&2
 nix flake update --flake "$gnix"
@@ -37,17 +110,36 @@ if ((${#inputs[@]})); then
 fi
 
 echo "==> applying $host" >&2
-"$hostdir/apply"
+before="$(current_system)"
+apply_rc=0
+"$hostdir/apply" || apply_rc=$?
+after="$(current_system)"
+name="${after#/nix/store/*-}"
 
-commit_lock() {
-  if git -C "$1" diff --quiet HEAD -- flake.lock; then
-    echo "==> $1: flake.lock unchanged" >&2
+if ((apply_rc == 0)); then
+  if [[ $after == "$before" ]]; then
+    system_status="unchanged${name:+ ($name)}"
   else
-    git -C "$1" commit -m "Update flake inputs" -- flake.lock
-    git -C "$1" push
+    system_status="switched${name:+ to $name}"
   fi
-}
+elif [[ -n $after && $after != "$before" ]]; then
+  units="$(failed_units)"
+  system_status="switched to $name, but apply exited $apply_rc${units:+; failed units: $units}"
+  hint="reboot; services that won't restart across an upgrade usually recover"
+else
+  system_status="apply failed (exit $apply_rc); still on the previous system"
+  exit 1
+fi
 
-commit_lock "$gnix"
-nix flake update --flake "$hostdir" gnix
-commit_lock "$hostdir"
+result=0
+commit_lock "$gnix" gnix_status || result=1
+if ((result == 0)); then
+  nix flake update --flake "$hostdir" gnix
+  commit_lock "$hostdir" host_status || result=1
+else
+  host_status="gnix not re-pinned (gnix commit/push failed)"
+fi
+if ((result != 0)); then
+  hint="${hint:+$hint; }fix the commit/push error above, then rerun scripts/update"
+fi
+exit "$result"
