@@ -5,7 +5,7 @@ mental model. I am, in fact, mental.
 
 `gnix` is designed to work with:
 - [`gkey`](https://github.com/gplusplus314/gkey), my custom keyboard.
-- [gspace](https://github.com/gplusplus314/gspace), my custom tiling window
+- [`gspace`](https://github.com/gplusplus314/gspace), my custom tiling window
   manager (macOS).
 
 This repo is the public and reusable components of my Nix-powered dotfiles. It
