@@ -33,13 +33,6 @@ in
       exec ${kitty}/bin/kitty --single-instance -d "$HOME"
     '';
 
-    "vicinae/scripts/quick-access-terminal.sh".source =
-      script "quick-access-terminal" "Kitty Quick Access Terminal"
-        ''
-          cd "$HOME"
-          exec ${kitty}/bin/kitten quick_access_terminal
-        '';
-
     "vicinae/scripts/vim-pad.sh".source = script "vim-pad" "Vim Pad" ''
       exec ${kitty}/bin/kitty -o "map=kitty_mod+t no_op" -o tab_bar_min_tabs=2 --session ${vimPadSession}
     '';

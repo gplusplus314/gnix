@@ -53,6 +53,6 @@ Under `System Settings -> Privacy & Security`:
 ### Vicinae
 
 Vicinae replaces Raycast and needs no setup beyond the permissions above:
-`ctrl+space` toggles it (Spotlight is moved to `ctrl+cmd+space`), and the Kitty,
-Kitty Quick Access Terminal, and Vim Pad script commands are installed in
+`ctrl+space` toggles it (Spotlight is moved to `ctrl+cmd+space`), and the Kitty
+and Vim Pad script commands are installed in
 `~/.local/share/vicinae/scripts`.
