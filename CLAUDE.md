@@ -21,7 +21,7 @@ nix flake check --no-build       # evaluate all outputs (also a pre-commit hook)
 nix run                          # rebuild this machine's hosts/<hostname> against this checkout
 nix run . -- test                # any rebuild action; also --host <name>, extra flags pass through
 nix run .#update                 # update gnix + hosts/<hostname> inputs, apply, commit + push locks
-scripts/install [--host <name>]  # install Nix if missing, then nix run (also curl | bash)
+scripts/install [--host <name>]  # Nix, ~/gnix and host repo clones if missing, then nix run
 nix build .#homeConfigurations.portable.activationPackage --impure   # build only
 ```
 
@@ -36,7 +36,9 @@ works from anywhere in the checkout, including inside a host repo. With no
 host flake, it asks whether to run `apps.<system>.portable`
 (`scripts/portable.sh`) instead; with no terminal, it runs it without asking
 unless `/run/current-system` exists (NixOS or nix-darwin). `scripts/install`
-installs Nix if missing, then runs `nix run`.
+installs Nix if missing, clones gnix to `~/gnix` unless run from a checkout,
+clones `gnix-host-<host>` into `hosts/<host>` if missing (offering `gh auth
+login` when that fails), then runs `nix run`.
 
 Pre-commit hooks: treefmt, ripsecrets, `nix flake check --no-build`, and a
 `private-paths` guard that rejects staged paths under `hosts/`, `secrets/`, or

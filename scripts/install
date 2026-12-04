@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
-# Installs gnix on any Linux or macOS machine: the host flake at
-# hosts/<hostname> if there is one, otherwise the portable config.
+# Installs gnix on any Linux or macOS machine: clones gnix to ~/gnix (unless run
+# from a checkout) and this machine's host repo into hosts/<hostname>, then
+# applies it, or offers the portable config if there is no host repo.
 #
 # Usage:
 #   scripts/install [--host <name>]
 #   curl -fsSL https://raw.githubusercontent.com/gplusplus314/gnix/main/scripts/install | bash
+#   curl -fsSL https://raw.githubusercontent.com/gplusplus314/gnix/main/scripts/install | bash -s -- --host <name>
 set -euo pipefail
 
-if SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)" \
-   && [[ -f "$SCRIPT_ROOT/flake.nix" ]]; then
-  REF="path:$SCRIPT_ROOT"
-  export GNIX="$SCRIPT_ROOT"
-else
-  REF="github:gplusplus314/gnix"
-fi
+owner=gplusplus314
+nixx=(nix --extra-experimental-features "nix-command flakes")
+interactive() { [[ -t 1 && -r /dev/tty ]]; }
 
 if ! command -v nix >/dev/null 2>&1; then
   echo "==> installing Nix"
@@ -31,5 +29,55 @@ fi
 command -v nix >/dev/null 2>&1 \
   || { echo "nix not on PATH after install; open a new shell and re-run" >&2; exit 1; }
 
-echo "==> running $REF"
-exec nix --extra-experimental-features "nix-command flakes" run "$REF" -- "$@"
+use_nix_pkg() { PATH="$("${nixx[@]}" build --no-link --print-out-paths "nixpkgs#$1")/bin:$PATH"; }
+if ! command -v git >/dev/null 2>&1 \
+  || { [[ $(uname) == Darwin ]] && ! xcode-select -p >/dev/null 2>&1; }; then
+  use_nix_pkg git
+fi
+
+if SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)" \
+  && [[ -f "$SCRIPT_ROOT/flake.nix" ]]; then
+  gnix="$SCRIPT_ROOT"
+else
+  gnix="${GNIX:-$HOME/gnix}"
+  if [[ ! -e $gnix ]]; then
+    echo "==> cloning gnix to $gnix"
+    git clone -q "https://github.com/$owner/gnix" "$gnix"
+  elif [[ ! -f $gnix/flake.nix ]]; then
+    echo "$gnix exists and isn't a gnix checkout" >&2
+    exit 1
+  fi
+fi
+export GNIX="$gnix"
+
+if [[ ${1-} == --host ]]; then
+  host="${2:?--host needs a name}"
+elif [[ $(uname) == Darwin ]]; then
+  host="$(scutil --get LocalHostName)"
+else
+  host="$(uname -n)"
+  host="${host%%.*}"
+fi
+
+hostdir="$gnix/hosts/$host"
+repo="$owner/gnix-host-$host"
+if [[ ! -e $hostdir/flake.nix ]]; then
+  echo "==> cloning $repo to $hostdir"
+  if ! GIT_TERMINAL_PROMPT=0 git clone -q "https://github.com/$repo" "$hostdir" 2>/dev/null; then
+    echo "==> could not clone $repo (missing, or no access)" >&2
+    if interactive; then
+      printf 'Sign in to GitHub and retry? [y/N] '
+      read -r reply </dev/tty || reply=""
+      case "$reply" in
+        [yY] | [yY][eE][sS])
+          command -v gh >/dev/null 2>&1 || use_nix_pkg gh
+          gh auth status >/dev/null 2>&1 || gh auth login </dev/tty
+          gh repo clone "$repo" "$hostdir" -- -q || true
+          ;;
+      esac
+    fi
+  fi
+fi
+
+echo "==> running $gnix"
+exec "${nixx[@]}" run "$gnix" -- "$@"
