@@ -119,15 +119,11 @@
 
   programs.fd.enable = true;
 
-  programs.fzf.enable = true;
-  # Load fzf before Atuin (conf.d file sorted ahead of atuin.fish) so Atuin's
-  # Ctrl+R binding wins whether Atuin loads via conf.d or
-  # interactiveShellInit.
-  xdg.configFile."fish/conf.d/00-fzf.fish".text = ''
-    fzf --fish | source
-    bind --erase \cr
-    bind -M insert --erase \cr
-  '';
+  programs.fzf = {
+    enable = true;
+    # Ctrl+R belongs to Atuin.
+    historyWidget.command = "";
+  };
 
   home.packages =
     with pkgs;
