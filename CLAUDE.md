@@ -5,11 +5,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 gnix is a **public** Nix flake of reusable dotfiles: Home Manager user
-environments (Linux/KDE Plasma, macOS, headless CLI) plus NixOS role modules.
-Machines are not defined here. Each machine has a **private** host flake that
-consumes gnix as an input via `gnix.lib.mkHost`; it is cloned into `hosts/<name>`
-(gitignored) and is what the machine actually rebuilds against. Never put
-hostnames, disk UUIDs, hardware specifics, or secrets in this repo; they
+environments (Linux/KDE Plasma, macOS, headless CLI) plus NixOS and nix-darwin
+role modules. Machines are not defined here. Each machine has a **private** host
+flake that consumes gnix as an input via `gnix.lib.mkHost`; it is cloned into
+`hosts/<name>` (gitignored) and is what the machine actually rebuilds against.
+Never put hostnames, disk UUIDs, hardware specifics, or secrets in this repo; they
 belong in the private host repo.
 
 ## Commands
@@ -38,24 +38,30 @@ key/env-looking filenames.
 ## Architecture
 
 - `flake.nix` is the whole public API:
-  - `homeModules` (`headless`, `darwin`, `linux-desktop`) and `nixosModules`
-    (`desktop`) expose the role profiles in `profiles/` by name, so host flakes
-    don't depend on this repo's layout.
+  - `homeModules` (`headless`, `darwin`, `linux-desktop`), `nixosModules`
+    (`desktop`), and `darwinModules` (`desktop`) expose the role profiles in
+    `profiles/` by name, so host flakes don't depend on this repo's layout.
   - `homeConfigurations.portable{,-darwin,-linux-desktop}` are built by
     `scripts/portable` (also runnable via `curl | bash` from GitHub).
-  - `lib.mkHost { hostName, nixos?, home?, inputs? }` produces a host flake's
-    `nixosConfigurations.<host>`, `homeConfigurations."<user>@<host>"`,
-    `checks`, and `formatter`. Host `inputs` are merged over gnix's, so
-    host-only inputs (e.g. `nixos-hardware`) are declared and locked in the
-    host flake. `home.modules` may name gnix `homeModules` by string.
+  - `lib.mkHost { hostName, nixos?, darwin?, home?, inputs? }` produces a host
+    flake's `nixosConfigurations.<host>`, `darwinConfigurations.<host>`,
+    `homeConfigurations."<user>@<host>"`, `checks`, and `formatter`. Darwin
+    hosts don't get `networking.hostName` (the Mac or its MDM owns it). Host
+    `inputs` are merged over gnix's, so host-only inputs (e.g.
+    `nixos-hardware`) are declared and locked in the host flake.
+    `home.modules` may name gnix `homeModules` by string.
   - All modules receive `inputs` (merged) and `gnix` (this flake) via
     specialArgs; home modules also receive `user`.
-  - `pkgs.unstable` is an overlay for nixpkgs-unstable packages in home
-    configs; the base is the pinned stable release.
+  - `pkgs.unstable` is an overlay for nixpkgs-unstable packages; the base is
+    the pinned stable release. It and `allowUnfree` live in
+    `modules/common/nixpkgs.nix`, shared by the NixOS and darwin roles and
+    standalone home configs.
 - `profiles/` compose `modules/`: `profiles/home/headless.nix` is the base that
   `darwin` and `linux-desktop` import; `profiles/nixos/desktop.nix` is the
-  NixOS role. Profiles set defaults with `lib.mkDefault` where hosts are
-  expected to override (e.g. kernel).
+  NixOS role; `profiles/darwin/desktop.nix` is the nix-darwin role, which
+  leaves `nix.*` alone (hosts run Determinate Nix with `nix.enable = false`).
+  Profiles set defaults with `lib.mkDefault` where hosts are expected to
+  override (e.g. kernel).
 - `modules/nixos/debug.nix` defines `gnix.debug.enable`; `mkHost` emits a
   `checks.*.debug-disabled` that throws if a host leaves it on.
 - `modules/home/plasma/` builds custom KDE pieces from source inside Nix: a C++

@@ -1,5 +1,5 @@
 {
-  description = "g's cross-platform Nix config (NixOS + future Ubuntu/macOS via home-manager)";
+  description = "g's cross-platform Nix config (NixOS, nix-darwin, and home-manager)";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
@@ -7,6 +7,11 @@
 
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    nix-darwin = {
+      url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -41,6 +46,7 @@
       self,
       nixpkgs,
       home-manager,
+      nix-darwin,
       ...
     }@inputs:
     let
@@ -174,6 +180,10 @@
         desktop = ./profiles/nixos/desktop.nix;
       };
 
+      darwinModules = {
+        desktop = ./profiles/darwin/desktop.nix;
+      };
+
       homeModules = {
         headless = ./profiles/home/headless.nix;
         darwin = ./profiles/home/darwin.nix;
@@ -205,6 +215,10 @@
       # `nixos` (a NixOS module) should configure
       # nixosConfigurations.<hostname>.
       #
+      # `darwin` (a nix-darwin module) should configure
+      # darwinConfigurations.<hostname>. networking.hostName is left unset, so
+      # the machine (or its MDM) keeps its own.
+      #
       # `home` ({ user, system, modules }, or standalone home-manager for
       # non-NixOS machines) should configure
       # homeConfigurations.<user>@<hostname>; its modules list may name this
@@ -215,6 +229,7 @@
         {
           hostName,
           nixos ? null,
+          darwin ? null,
           home ? null,
           inputs ? { },
         }:
@@ -231,6 +246,16 @@
                 { networking.hostName = nixpkgs.lib.mkDefault hostName; }
                 nixos
               ];
+            };
+          };
+
+          darwinConfigurations = nixpkgs.lib.optionalAttrs (darwin != null) {
+            ${hostName} = nix-darwin.lib.darwinSystem {
+              specialArgs = {
+                inputs = hostInputs;
+                gnix = self;
+              };
+              modules = [ darwin ];
             };
           };
 
@@ -254,7 +279,7 @@
               throw "gnix.debug.enable is set on ${hostName}";
         in
         {
-          inherit nixosConfigurations homeConfigurations;
+          inherit nixosConfigurations darwinConfigurations homeConfigurations;
 
           checks = {
             x86_64-linux.debug-disabled = mkDebugCheck "x86_64-linux";
