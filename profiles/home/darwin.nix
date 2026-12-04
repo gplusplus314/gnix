@@ -3,6 +3,7 @@
 {
   imports = [
     ./headless.nix
+    ../../modules/home/dwmac
     ../../modules/home/kitty
     ../../modules/home/ssh-1password.nix
   ];

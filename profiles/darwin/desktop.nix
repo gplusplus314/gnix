@@ -13,4 +13,14 @@
   security.pam.services.sudo_local.touchIdAuth = true;
 
   programs.fish.enable = true;
+
+  services.jankyborders = {
+    enable = true;
+    style = "round";
+    width = 6.0;
+    hidpi = false;
+    active_color = "0xff00ff00";
+    inactive_color = "0x00000000";
+    ax_focus = true;
+  };
 }
