@@ -4,16 +4,16 @@ Nix can't do everything. These are the things that must be done by hand.
 
 ## 1Password desktop app
 
-1Password protects certain security-focused settings from external tampering,
-so these need to be done manually. Both live in the desktop app under
-`Settings -> Developer`. The darwin role doesn't install 1Password or its CLI;
-on macOS, install them separately where they're wanted.
+1Password protects certain security-focused settings from external tampering.
+Both settings below live in the desktop app under `Settings -> Developer`. The
+NixOS role installs 1Password and its CLI. The darwin role doesn't, so on macOS
+install them separately where they're wanted.
 
 ### `Integrate with 1Password CLI`
 
-Lets `op` authenticate against the unlocked desktop app (biometric / system
-auth) instead of a terminal session token. If `op whoami` succeeds without
-running `op signin` first, then this is properly configured.
+Lets `op` authenticate against the unlocked desktop app with biometric or
+system auth, instead of a terminal session token. If `op whoami` succeeds
+without running `op signin` first, then this is properly configured.
 
 ### Use the SSH agent
 
@@ -25,18 +25,23 @@ on-disk keys are in `~/.ssh` without any warning. Check that the socket is
 there and serving keys:
 
 ```sh
-SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l
+SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l  # Linux
 SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ssh-add -l  # macOS
 ```
 
 ## macOS
 
-### Nix and Homebrew
+### Before the first `nix run`
 
-nix-darwin installs neither. Install
-[Determinate Nix](https://docs.determinate.systems/) and
-[Homebrew](https://brew.sh) before the first `nix run`; the darwin role's casks
-are installed through `brew bundle` during activation.
+Install [Homebrew](https://brew.sh). nix-darwin doesn't install it, and the
+darwin role's casks are installed through `brew bundle` during activation.
+
+`scripts/install` installs [Determinate Nix](https://docs.determinate.systems/)
+if it's missing. nix-darwin doesn't manage Nix itself.
+
+### After the first `nix run`
+
+Log out and back in so the keyboard and shortcut settings take effect.
 
 ### Privacy & Security
 
@@ -52,7 +57,6 @@ Under `System Settings -> Privacy & Security`:
 
 ### Vicinae
 
-Vicinae replaces Raycast and needs no setup beyond the permissions above:
-`ctrl+space` toggles it (Spotlight is moved to `ctrl+cmd+space`), and the Kitty
-and Vim Pad script commands are installed in
-`~/.local/share/vicinae/scripts`.
+Vicinae replaces Raycast and needs no setup beyond the permissions above.
+`ctrl+space` toggles it, and Spotlight moves to `ctrl+cmd+space`. The Kitty and
+Vim Pad script commands are installed in `~/.local/share/vicinae/scripts`.
