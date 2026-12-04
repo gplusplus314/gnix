@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   swap = from: to: {
@@ -6,11 +11,26 @@ let
     to = [ { key_code = to; } ];
   };
 
+  kittyShortcut = {
+    description = "Control-Return opens a Kitty window";
+    manipulators = [
+      {
+        type = "basic";
+        from = {
+          key_code = "return_or_enter";
+          modifiers.mandatory = [ "control" ];
+        };
+        to = [ { shell_command = "${config.xdg.dataFile."vicinae/scripts/kitty.sh".source}"; } ];
+      }
+    ];
+  };
+
   karabinerJson = pkgs.writeText "karabiner.json" (
     builtins.toJSON {
       profiles = [
         {
           name = "cmd main";
+          complex_modifications.rules = [ kittyShortcut ];
           selected = true;
           virtual_hid_keyboard = {
             country_code = 0;
@@ -37,6 +57,7 @@ let
         }
         {
           name = "ctrl main";
+          complex_modifications.rules = [ kittyShortcut ];
           virtual_hid_keyboard.keyboard_type_v2 = "ansi";
         }
       ];

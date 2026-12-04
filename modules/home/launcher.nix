@@ -45,7 +45,6 @@ in
       launchd.enable = true;
       # Control+Space: on macOS, vicinae's "super" is the Control key.
       settings.global_shortcuts.toggle = "super+space";
-      settings.providers.scripts.entrypoints."kitty.sh".shortcut = "super+return";
     })
   ];
 
