@@ -46,10 +46,13 @@ Under `System Settings -> Privacy & Security`:
 - `Accessibility` and `Input Monitoring`: Karabiner-Elements
   (`karabiner_grabber` / Karabiner-Core-Service). Also approve its driver
   extension under `General -> Login Items & Extensions -> Driver Extensions`.
+- `Accessibility`: Vicinae, for pasting, snippet expansion, and window
+  switching. `Full Disk Access` (optional) lets its file search cover the whole
+  disk. Vicinae's first-run onboarding window asks for both.
 
-### Raycast
+### Vicinae
 
-- `Settings -> Extensions -> Script Commands -> Add Directories`: add
-  `~/.config/raycast/scripts` (Kitty, Kitty Quick Access Terminal, Vim Pad).
-- Set the Raycast hotkey to `ctrl+space`. Spotlight is moved to
-  `ctrl+cmd+space`.
+Vicinae replaces Raycast and needs no setup beyond the permissions above:
+`ctrl+space` toggles it (Spotlight is moved to `ctrl+cmd+space`), and the Kitty,
+Kitty Quick Access Terminal, and Vim Pad script commands are installed in
+`~/.local/share/vicinae/scripts`.

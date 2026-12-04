@@ -1,37 +1,57 @@
-{ inputs, pkgs, ... }:
+{
+  inputs,
+  lib,
+  pkgs,
+  ...
+}:
 
+let
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux system;
+  vicinaeExtensions = inputs.vicinae-extensions.packages.${system};
+in
 {
   imports = [ inputs.vicinae.homeManagerModules.default ];
 
-  programs.vicinae = {
-    enable = true;
-    systemd.enable = true;
-    systemd.environment.QT_QUICK_DISABLE_ANIMATIONS = "1";
-    settings = {
-      theme.dark.name = "catppuccin-mocha";
-      font.normal.size = 12;
-      launcher_window.opacity = 1.0;
-      close_on_focus_loss = true;
-      pop_to_root_on_close = true;
-    };
-    extensions = with inputs.vicinae-extensions.packages.${pkgs.stdenv.hostPlatform.system}; [
+  programs.vicinae = lib.mkMerge [
+    {
+      enable = true;
+      settings = {
+        theme.dark.name = "catppuccin-mocha";
+        font.normal.size = 12;
+        launcher_window.opacity = 1.0;
+        close_on_focus_loss = true;
+        pop_to_root_on_close = true;
+      };
       # Extension names here: https://github.com/vicinaehq/extensions/tree/main/extensions
-      nix
-      power-profile
-    ];
-  };
+      extensions = [ vicinaeExtensions.nix ];
+    }
 
-  xdg.desktopEntries.vicinae-toggle = {
-    name = "Vicinae Toggle";
-    exec = "vicinae toggle";
-    noDisplay = true;
-    settings.StartupNotify = "false";
-  };
+    (lib.mkIf isLinux {
+      systemd.enable = true;
+      systemd.environment.QT_QUICK_DISABLE_ANIMATIONS = "1";
+      extensions = [ vicinaeExtensions.power-profile ];
+    })
 
-  xdg.desktopEntries.vicinae-switch-windows = {
-    name = "Vicinae Switch Windows";
-    exec = "vicinae vicinae://launch/wm/switch-windows";
-    noDisplay = true;
-    settings.StartupNotify = "false";
+    (lib.mkIf isDarwin {
+      launchd.enable = true;
+      # Control+Space: on macOS, vicinae's "super" is the Control key.
+      settings.global_shortcuts.toggle = "super+space";
+    })
+  ];
+
+  xdg.desktopEntries = lib.mkIf isLinux {
+    vicinae-toggle = {
+      name = "Vicinae Toggle";
+      exec = "vicinae toggle";
+      noDisplay = true;
+      settings.StartupNotify = "false";
+    };
+
+    vicinae-switch-windows = {
+      name = "Vicinae Switch Windows";
+      exec = "vicinae vicinae://launch/wm/switch-windows";
+      noDisplay = true;
+      settings.StartupNotify = "false";
+    };
   };
 }

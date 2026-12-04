@@ -72,7 +72,7 @@ key/env-looking filenames.
 
 `OUT_OF_BAND_CONFIG.md` lists manual setup Nix can't do (1Password CLI
 integration and SSH agent, which the shared SSH config depends on, plus macOS
-installs, permissions, and Raycast setup).
+installs and permissions).
 
 ## Style
 

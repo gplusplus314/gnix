@@ -9,7 +9,6 @@
       "dwmac"
       "karabiner-elements"
       "obsidian"
-      "raycast"
     ];
   };
 }

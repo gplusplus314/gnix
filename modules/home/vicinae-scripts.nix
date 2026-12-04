@@ -5,11 +5,11 @@ let
 
   script =
     name: title: body:
-    pkgs.writeShellScript "raycast-${name}" ''
-      # @raycast.schemaVersion 1
-      # @raycast.title ${title}
-      # @raycast.mode silent
-      # @raycast.icon 🐈
+    pkgs.writeShellScript "vicinae-${name}" ''
+      # @vicinae.schemaVersion 1
+      # @vicinae.title ${title}
+      # @vicinae.mode silent
+      # @vicinae.icon 🐈
 
       ${body}
     '';
@@ -28,19 +28,19 @@ let
   '';
 in
 {
-  xdg.configFile = {
-    "raycast/scripts/kitty.sh".source = script "kitty" "Kitty" ''
+  xdg.dataFile = {
+    "vicinae/scripts/kitty.sh".source = script "kitty" "Kitty" ''
       exec ${kitty}/bin/kitty --single-instance -d "$HOME"
     '';
 
-    "raycast/scripts/quick-access-terminal.sh".source =
+    "vicinae/scripts/quick-access-terminal.sh".source =
       script "quick-access-terminal" "Kitty Quick Access Terminal"
         ''
           cd "$HOME"
           exec ${kitty}/bin/kitten quick_access_terminal
         '';
 
-    "raycast/scripts/vim-pad.sh".source = script "vim-pad" "Vim Pad" ''
+    "vicinae/scripts/vim-pad.sh".source = script "vim-pad" "Vim Pad" ''
       exec ${kitty}/bin/kitty -o "map=kitty_mod+t no_op" -o tab_bar_min_tabs=2 --session ${vimPadSession}
     '';
   };
