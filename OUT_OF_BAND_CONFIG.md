@@ -31,15 +31,31 @@ SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock 
 
 ## macOS
 
+### Before the first `nix run`
+
+Install full Xcode and open it to finish its first-launch setup. If you use the
+standard install path, select it with
+`sudo xcode-select --switch /Applications/Xcode.app/Contents/Developer`.
+
 ### After the first `nix run`
 
 Log out and back in so the keyboard and shortcut settings take effect.
+
+The Darwin desktop role builds `gspace` from
+`~/src/github.com/gplusplus314/gspace` and adds its `build` directory to
+`PATH`. To rebuild after editing the checkout, run `swiftly install` and
+`./build-gspace.sh` from its root. Then quit `gspace` and reopen
+`build/gspace.app` to load the new build.
+
+If you apply gnix without a desktop session, open
+`~/src/github.com/gplusplus314/gspace/build/gspace.app` after you sign in.
+`gspace` registers that app for login when `start-at-login = true`.
 
 ### Privacy & Security
 
 Under `System Settings -> Privacy & Security`:
 
-- `Accessibility`: dwmac and JankyBorders (`borders`).
+- Grant Accessibility access to `gspace` and JankyBorders (`borders`).
 - `Accessibility` and `Input Monitoring`: Karabiner-Elements
   (`karabiner_grabber` / Karabiner-Core-Service). Also approve its driver
   extension under `General -> Login Items & Extensions -> Driver Extensions`.

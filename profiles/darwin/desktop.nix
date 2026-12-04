@@ -4,6 +4,7 @@
   imports = [
     ../../modules/common/nixpkgs.nix
     ../../modules/darwin/defaults.nix
+    ../../modules/darwin/gspace.nix
     ../../modules/darwin/homebrew.nix
     ../../modules/darwin/symbolic-hotkeys.nix
   ];

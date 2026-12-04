@@ -57,8 +57,8 @@ The host imports `gnix.darwinModules.desktop`, with Home Manager on
   (`nix.enable = false`).
 - The Mac owns its hostname. Name the host directory after
   `scutil --get LocalHostName`.
-- After the first `nix run`, finish the macOS steps in
-  [OUT_OF_BAND_CONFIG.md](OUT_OF_BAND_CONFIG.md).
+- Set up Xcode before the first `nix run` so gnix can build `gspace`.
+  See the [macOS setup steps](OUT_OF_BAND_CONFIG.md#macos).
 
 ### Portable (remote machines / devcontainers)
 
