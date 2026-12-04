@@ -11,7 +11,6 @@
 #include <kwin/opengl/glvertexbuffer.h>
 #include <kwin/opengl/glshadermanager.h>
 #include <kwin/opengl/glshader.h>
-#include <kwin/opengl/eglcontext.h>
 #include <kwin/wayland/layershell_v1.h>
 #include <kwin/wayland/surface.h>
 
@@ -317,17 +316,9 @@ void GnixEffect::loadShader()
         return;
     }
 
-    QByteArray header;
-    if (auto *ctx = KWin::EglContext::currentContext(); ctx && ctx->isOpenGLES()) {
-        header = QByteArrayLiteral("#version 320 es\n\nprecision highp float;\n\n");
-    } else {
-        header = QByteArrayLiteral("#version 140\n\n");
-    }
-
-    m_shader = KWin::ShaderManager::instance()->loadShaderFromCode(
-        header + vf.readAll(),
-        header + ff.readAll());
-    if (!m_shader || !m_shader->isValid()) {
+    // KWin prepends the GLSL version and precision header.
+    m_shader = KWin::ShaderManager::instance()->loadShaderFromCode(vf.readAll(), ff.readAll());
+    if (!m_shader) {
         qWarning() << "gnix: border shader failed to compile";
     }
 }
@@ -589,8 +580,7 @@ QRegion GnixEffect::occludersAbove(KWin::EffectWindow *w) const
     return occluded;
 }
 
-void GnixEffect::prePaintScreen(KWin::ScreenPrePaintData &data,
-                                        std::chrono::milliseconds presentTime)
+void GnixEffect::prePaintScreen(KWin::ScreenPrePaintData &data)
 {
     KWin::EffectWindow *active = nullptr;
     const bool need = needsBorderForActive(data.screen, active);
@@ -605,22 +595,21 @@ void GnixEffect::prePaintScreen(KWin::ScreenPrePaintData &data,
     // full bbox keeps the window interior on KWin's normal damage tracking.
     if (!current.isEmpty()) data.paint += KWin::Region(current);
     if (!prev.isEmpty() && prev != current) data.paint += KWin::Region(prev);
-    KWin::effects->prePaintScreen(data, presentTime);
+    KWin::effects->prePaintScreen(data);
 }
 
-void GnixEffect::paintScreen(const KWin::RenderTarget &renderTarget,
+bool GnixEffect::paintScreen(const KWin::RenderTarget &renderTarget,
                                      const KWin::RenderViewport &viewport,
                                      int mask, const KWin::Region &region,
                                      KWin::LogicalOutput *screen)
 {
     if (KWin::effects->isScreenLocked()) {
-        KWin::effects->paintScreen(renderTarget, viewport, mask, region, screen);
-        return;
+        return KWin::effects->paintScreen(renderTarget, viewport, mask, region, screen);
     }
 
-    KWin::effects->paintScreen(renderTarget, viewport, mask, region, screen);
+    if (!KWin::effects->paintScreen(renderTarget, viewport, mask, region, screen)) return false;
 
-    if (!m_shader || !m_shader->isValid()) return;
+    if (!m_shader) return true;
 
     KWin::EffectWindow *active = nullptr;
     const bool need = needsBorderForActive(screen, active);
@@ -631,6 +620,7 @@ void GnixEffect::paintScreen(const KWin::RenderTarget &renderTarget,
     } else {
         m_lastDrawnRegions[screen] = QRegion();
     }
+    return true;
 }
 
 void GnixEffect::drawBorder(const KWin::RenderViewport &viewport,

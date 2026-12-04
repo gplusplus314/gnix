@@ -30,10 +30,9 @@ public:
     GnixEffect();
     ~GnixEffect() override;
 
-    void prePaintScreen(KWin::ScreenPrePaintData &data,
-                        std::chrono::milliseconds presentTime) override;
+    void prePaintScreen(KWin::ScreenPrePaintData &data) override;
 
-    void paintScreen(const KWin::RenderTarget &renderTarget,
+    bool paintScreen(const KWin::RenderTarget &renderTarget,
                      const KWin::RenderViewport &viewport,
                      int mask, const KWin::Region &region,
                      KWin::LogicalOutput *screen) override;
