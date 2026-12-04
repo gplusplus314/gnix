@@ -19,8 +19,10 @@ hostdir="$gnix/hosts/$host"
 
 [[ -e $hostdir/flake.nix ]] || { echo "no host flake at $hostdir" >&2; exit 1; }
 for repo in "$gnix" "$hostdir"; do
-  if [[ -n $(git -C "$repo" status --porcelain --untracked-files=no -- . ':!flake.lock') ]]; then
-    echo "$repo has uncommitted changes besides flake.lock" >&2
+  allowed=(':!flake.lock')
+  if [[ $repo == "$gnix" ]]; then allowed+=(':!modules/home/pnpm-release.json'); fi
+  if [[ -n $(git -C "$repo" status --porcelain --untracked-files=no -- . "${allowed[@]}") ]]; then
+    echo "$repo has uncommitted changes outside the dependency pins" >&2
     exit 1
   fi
 done
@@ -54,10 +56,11 @@ changed_inputs() {
 
 commit_lock() {
   local repo="$1" var="$2"
-  if git -C "$repo" diff --quiet HEAD -- flake.lock; then
-    printf -v "$var" "flake.lock unchanged"
-  elif git -C "$repo" commit -q -m "Update flake inputs" -- flake.lock; then
-    printf -v "$var" "flake.lock committed"
+  shift 2
+  if git -C "$repo" diff --quiet HEAD -- flake.lock "$@"; then
+    printf -v "$var" "dependency pins unchanged"
+  elif git -C "$repo" commit -q -m "Update dependency pins" -- flake.lock "$@"; then
+    printf -v "$var" "dependency pins committed"
   else
     printf -v "$var" "flake.lock modified, commit failed"
     return 1
@@ -99,6 +102,7 @@ trap summary EXIT
 
 echo "==> updating gnix inputs" >&2
 nix flake update --flake "$gnix"
+bash "$gnix/scripts/update-pnpm.sh" "$gnix/modules/home/pnpm-release.json"
 
 echo "==> updating $host inputs except gnix" >&2
 mapfile -t inputs < <(nix eval --raw --impure --expr "
@@ -130,8 +134,16 @@ else
   exit 1
 fi
 
+if ((apply_rc == 0)) && [[ -n $after ]]; then
+  for step in "$after"/etc/gnix/update.d/*; do
+    [[ -f $step && -x $step ]] || continue
+    echo "==> updating ${step##*/}" >&2
+    "$step"
+  done
+fi
+
 result=0
-commit_lock "$gnix" gnix_status || result=1
+commit_lock "$gnix" gnix_status modules/home/pnpm-release.json || result=1
 if ((result == 0)); then
   nix flake update --flake "$hostdir" gnix
   commit_lock "$hostdir" host_status || result=1

@@ -200,6 +200,8 @@
               pkgs.git
               pkgs.gawk
               pkgs.coreutils
+              pkgs.curl
+              pkgs.jq
               applyDrv
             ];
             excludeShellChecks = [

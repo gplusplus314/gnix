@@ -25,7 +25,10 @@ curl -fsSL https://raw.githubusercontent.com/gplusplus314/gnix/main/scripts/inst
 Each machine is a private flake that calls `gnix.lib.mkHost`, cloned into
 `hosts/<name>` (gitignored). `nix run` rebuilds the current machine against the
 surrounding checkout, so local edits take effect without needing to commit.
-`nix run .#update` bumps inputs, applies, commits, and pushes the lock files.
+`nix run .#update` refreshes the flake inputs and stable pnpm release, applies
+the host, then commits and pushes the dependency pins. On macOS it upgrades the
+items in the host’s generated Brewfile and fast-forwards and rebuilds the
+managed gspace checkout. Commit or stash local gspace edits before updating.
 
 ### NixOS
 
