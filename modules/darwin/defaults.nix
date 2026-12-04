@@ -47,7 +47,6 @@
         NSTextInsertionPointBlinkPeriodOn = 10000.0;
         NSTextInsertionPointBlinkPeriodOff = 10000.0;
       };
-      "com.microsoft.VSCode".ApplePressAndHoldEnabled = false;
     };
   };
 }

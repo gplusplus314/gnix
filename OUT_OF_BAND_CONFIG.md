@@ -6,7 +6,8 @@ Nix can't do everything. These are the things that must be done by hand.
 
 1Password protects certain security-focused settings from external tampering,
 so these need to be done manually. Both live in the desktop app under
-`Settings -> Developer`.
+`Settings -> Developer`. The darwin role doesn't install 1Password or its CLI;
+on macOS, install them separately where they're wanted.
 
 ### `Integrate with 1Password CLI`
 
