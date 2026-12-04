@@ -9,8 +9,6 @@
 #
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/gplusplus314/gnix/main/scripts/portable | bash
-#
-# Reads $USER/$HOME/system from the environment, hence --impure.
 set -euo pipefail
 
 DEFAULT_REF="github:gplusplus314/gnix"
@@ -41,30 +39,5 @@ fi
 command -v nix >/dev/null 2>&1 \
   || { echo "nix not on PATH after install; open a new shell and re-run" >&2; exit 1; }
 
-# Choose a profile
-ATTR="portable"
-if [[ -t 1 && -r /dev/tty ]]; then
-  printf 'Also install & manage GUI apps? [y/N] '
-  read -r reply </dev/tty || reply=""
-  case "$reply" in
-    [yY] | [yY][eE][sS])
-      case "$(uname -s)" in
-        Darwin) ATTR="portable-darwin" ;;
-        Linux) ATTR="portable-linux-desktop" ;;
-        *) echo "no GUI profile for $(uname -s); staying headless" >&2 ;;
-      esac
-      ;;
-  esac
-fi
-
-# 3. Build and activate
-echo "==> building '$ATTR' from $REF"
-OUT="$(nix build --impure --no-link --print-out-paths \
-  --extra-experimental-features 'nix-command flakes' \
-  "${REF}#homeConfigurations.${ATTR}.activationPackage")"
-
-echo "==> activating"
-# Move any pre-existing unmanaged dotfile aside instead of aborting on it
-# (same effect as `home-manager switch -b backup`).
-HOME_MANAGER_BACKUP_EXT=backup "$OUT/activate"
-echo "Done. Open a new shell to use gnix."
+echo "==> running $REF#portable"
+exec nix --extra-experimental-features "nix-command flakes" run "$REF#portable"

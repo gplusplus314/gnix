@@ -162,14 +162,28 @@
           buildInputs = pre-commit.enabledPackages;
         };
 
-      mkApply =
+      mkApps =
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          apply = pkgs.writeShellApplication {
+
+          app = description: drv: {
+            type = "app";
+            program = nixpkgs.lib.getExe drv;
+            meta.description = description;
+          };
+
+          portableDrv = pkgs.writeShellApplication {
+            name = "gnix-portable";
+            runtimeEnv.GNIX_FLAKE = "${self}";
+            text = builtins.readFile ./scripts/portable.sh;
+          };
+
+          applyDrv = pkgs.writeShellApplication {
             name = "gnix-apply";
             runtimeInputs = [
               pkgs.git
+              portableDrv
               (
                 if pkgs.stdenv.hostPlatform.isDarwin then
                   nix-darwin.packages.${system}.darwin-rebuild
@@ -180,10 +194,10 @@
             text = builtins.readFile ./scripts/apply.sh;
           };
         in
-        {
-          type = "app";
-          program = nixpkgs.lib.getExe apply;
-          meta.description = "Rebuild hosts/<host> against this checkout";
+        rec {
+          apply = app "Rebuild this machine's host flake, or apply the portable config" applyDrv;
+          portable = app "Apply the portable home config" portableDrv;
+          default = apply;
         };
     in
     {
@@ -198,16 +212,7 @@
         aarch64-darwin.default = mkDevShell "aarch64-darwin";
       };
 
-      apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] (
-        system:
-        let
-          apply = mkApply system;
-        in
-        {
-          inherit apply;
-          default = apply;
-        }
-      );
+      apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] mkApps;
 
       # Named role profiles for the private hosts repo to import without
       # knowing this repo's layout.
