@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   pkgs,
@@ -8,6 +9,8 @@
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux system;
   vicinaeExtensions = inputs.vicinae-extensions.packages.${system};
+  vicinae = config.programs.vicinae;
+  settingsFile = (pkgs.formats.json { }).generate "vicinae-settings.json" vicinae.settings;
 in
 {
   imports = [ inputs.vicinae.homeManagerModules.default ];
@@ -45,6 +48,14 @@ in
       settings.providers.scripts.entrypoints."kitty.sh".shortcut = "super+return";
     })
   ];
+
+  # macOS attributes Accessibility requests to the executable started by launchd.
+  launchd.agents.vicinae.config = lib.mkIf (isDarwin && pkgs.stdenv.hostPlatform.isAarch64) {
+    ProgramArguments = lib.mkForce [ "/Applications/Vicinae.app/Contents/MacOS/Vicinae" ];
+    EnvironmentVariables.VICINAE_OVERRIDES = lib.concatStringsSep ":" (
+      [ settingsFile ] ++ vicinae.settingOverrides
+    );
+  };
 
   xdg.desktopEntries = lib.mkIf isLinux {
     vicinae-toggle = {
