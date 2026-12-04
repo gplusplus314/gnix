@@ -1,7 +1,10 @@
 { user, ... }:
 
 {
-  imports = [ ../../modules/common/nixpkgs.nix ];
+  imports = [
+    ../../modules/common/nixpkgs.nix
+    ../../modules/darwin/defaults.nix
+  ];
 
   system.primaryUser = user;
 
