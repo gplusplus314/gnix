@@ -71,7 +71,8 @@ key/env-looking filenames.
 - `modules/home/vim/nvim/` is a LazyVim config (via `lazyvim-nix`) in Lua.
 
 `OUT_OF_BAND_CONFIG.md` lists manual setup Nix can't do (1Password CLI
-integration and SSH agent, which `linux-desktop` SSH config depends on).
+integration and SSH agent, which the shared SSH config depends on, plus macOS
+installs, permissions, and Raycast setup).
 
 ## Style
 

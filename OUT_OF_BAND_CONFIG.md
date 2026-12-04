@@ -16,11 +16,39 @@ running `op signin` first, then this is properly configured.
 
 ### Use the SSH agent
 
-Creates `~/.1password/agent.sock`, which `programs.ssh.settings."*"
-.IdentityAgent` points to. Until it's turned on, the socket doesn't exist and
-`ssh` falls back to whatever on-disk keys are in `~/.ssh` without any warning.
-Check that the socket is there and serving keys:
+Creates the agent socket that `programs.ssh.settings."*".IdentityAgent` points
+to: `~/.1password/agent.sock` on Linux,
+`~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock` on macOS.
+Until it's turned on, the socket doesn't exist and `ssh` falls back to whatever
+on-disk keys are in `~/.ssh` without any warning. Check that the socket is
+there and serving keys:
 
 ```sh
 SSH_AUTH_SOCK=~/.1password/agent.sock ssh-add -l
+SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock ssh-add -l  # macOS
 ```
+
+## macOS
+
+### Nix and Homebrew
+
+nix-darwin installs neither. Install
+[Determinate Nix](https://docs.determinate.systems/) and
+[Homebrew](https://brew.sh) before the first `./apply`; the darwin role's casks
+are installed through `brew bundle` during activation.
+
+### Privacy & Security
+
+Under `System Settings -> Privacy & Security`:
+
+- `Accessibility`: dwmac and JankyBorders (`borders`).
+- `Accessibility` and `Input Monitoring`: Karabiner-Elements
+  (`karabiner_grabber` / Karabiner-Core-Service). Also approve its driver
+  extension under `General -> Login Items & Extensions -> Driver Extensions`.
+
+### Raycast
+
+- `Settings -> Extensions -> Script Commands -> Add Directories`: add
+  `~/.config/raycast/scripts` (Kitty, Kitty Quick Access Terminal, Vim Pad).
+- Set the Raycast hotkey to `ctrl+space`. Spotlight is moved to
+  `ctrl+cmd+space`.
