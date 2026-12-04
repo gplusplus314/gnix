@@ -1,16 +1,18 @@
 # gnix - Gerry's Nixified Dotfiles
 
-These are my cross-platform dotfiles for NixOS, Linux, and macOS powered by Nix,
-Home Manager, and nix-darwin. This replaces
-[gdot](https://github.com/gplusplus314/gdot), hence the name `gnix`. It pairs
-well with [`gkey`](https://github.com/gplusplus314/gkey), my custom keyboard.
-This is a collection of tools and configurations that fit my mental model.
+This is a collection of tools and configurations for Linux and macOS that fit my
+mental model. I am, in fact, mental.
 
-This repo is the public and reusable components of my dotfiles. It holds the
-main flake that defines my user environment and the provides `lib.mkHost`, the
-entry point for host/machine-specific flakes. Machine identity (hostnames, disk
-UUIDs, hardware quirks) are in in private, per-host flakes that pull this repo
-in as an input and are what machines actually rebuild against.
+`gnix` is designed to work with:
+- [`gkey`](https://github.com/gplusplus314/gkey), my custom keyboard.
+- [gspace](https://github.com/gplusplus314/gspace), my custom tiling window
+  manager (macOS).
+
+This repo is the public and reusable components of my Nix-powered dotfiles. It
+holds the main flake that defines my user environment and provides
+`lib.mkHost`, the entry point for host/machine-specific flakes. Machine identity
+(hostnames, disk UUIDs, hardware quirks) is in private, per-host flakes that
+pull this repo in as an input.
 
 ## Installation
 
