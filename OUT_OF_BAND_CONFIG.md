@@ -35,7 +35,7 @@ SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock 
 
 nix-darwin installs neither. Install
 [Determinate Nix](https://docs.determinate.systems/) and
-[Homebrew](https://brew.sh) before the first `./apply`; the darwin role's casks
+[Homebrew](https://brew.sh) before the first `nix run`; the darwin role's casks
 are installed through `brew bundle` during activation.
 
 ### Privacy & Security

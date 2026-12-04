@@ -161,6 +161,30 @@
           inherit (pre-commit) shellHook;
           buildInputs = pre-commit.enabledPackages;
         };
+
+      mkApply =
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          apply = pkgs.writeShellApplication {
+            name = "gnix-apply";
+            runtimeInputs = [
+              pkgs.git
+              (
+                if pkgs.stdenv.hostPlatform.isDarwin then
+                  nix-darwin.packages.${system}.darwin-rebuild
+                else
+                  pkgs.nixos-rebuild
+              )
+            ];
+            text = builtins.readFile ./scripts/apply.sh;
+          };
+        in
+        {
+          type = "app";
+          program = nixpkgs.lib.getExe apply;
+          meta.description = "Rebuild hosts/<host> against this checkout";
+        };
     in
     {
       formatter = {
@@ -173,6 +197,17 @@
         x86_64-linux.default = mkDevShell "x86_64-linux";
         aarch64-darwin.default = mkDevShell "aarch64-darwin";
       };
+
+      apps = nixpkgs.lib.genAttrs [ "x86_64-linux" "aarch64-darwin" ] (
+        system:
+        let
+          apply = mkApply system;
+        in
+        {
+          inherit apply;
+          default = apply;
+        }
+      );
 
       # Named role profiles for the private hosts repo to import without
       # knowing this repo's layout.

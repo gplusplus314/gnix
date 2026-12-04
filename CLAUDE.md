@@ -18,6 +18,8 @@ belong in the private host repo.
 nix develop                      # once: installs the pre-commit hooks
 nix fmt                          # format (nixfmt-tree via treefmt)
 nix flake check --no-build       # evaluate all outputs (also a pre-commit hook)
+nix run                          # rebuild this machine's hosts/<hostname> against this checkout
+nix run . -- test                # any rebuild action; also --host <name>, extra flags pass through
 scripts/update                   # update gnix + hosts/<hostname> inputs, apply, commit + push locks
 scripts/portable                 # build + activate a portable home config from this checkout
 nix build .#homeConfigurations.portable.activationPackage --impure   # build only
@@ -27,9 +29,10 @@ Portable configs read `$USER`, `$HOME`, and the current system from the
 environment, so anything touching `homeConfigurations.portable*` needs
 `--impure`.
 
-To rebuild a real machine, work from its host checkout under `hosts/<name>`
-(see that repo's README; typically `./apply`, which overrides the gnix input
-with this surrounding checkout, tracked files only, dirty included).
+`nix run` (`apps.<system>.{default,apply}`, `scripts/apply.sh`) runs
+`nixos-rebuild` or `darwin-rebuild` under sudo on `hosts/<host>`, with the gnix
+input overridden by this checkout: tracked files only, dirty included. It
+works from anywhere in the checkout, including inside a host repo.
 
 Pre-commit hooks: treefmt, ripsecrets, `nix flake check --no-build`, and a
 `private-paths` guard that rejects staged paths under `hosts/`, `secrets/`, or

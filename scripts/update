@@ -18,7 +18,7 @@ else
 fi
 hostdir="$gnix/hosts/$host"
 
-[[ -x $hostdir/apply ]] || { echo "no host flake with ./apply at $hostdir" >&2; exit 1; }
+[[ -e $hostdir/flake.nix ]] || { echo "no host flake at $hostdir" >&2; exit 1; }
 for repo in "$gnix" "$hostdir"; do
   if [[ -n $(git -C "$repo" status --porcelain --untracked-files=no -- . ':!flake.lock') ]]; then
     echo "$repo has uncommitted changes besides flake.lock" >&2
@@ -112,7 +112,7 @@ fi
 echo "==> applying $host" >&2
 before="$(current_system)"
 apply_rc=0
-"$hostdir/apply" || apply_rc=$?
+GNIX="$gnix" nix run "$gnix" -- --host "$host" || apply_rc=$?
 after="$(current_system)"
 name="${after#/nix/store/*-}"
 
