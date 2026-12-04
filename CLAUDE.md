@@ -79,6 +79,7 @@ Each flake app is a `writeShellApplication` around a `scripts/*.sh` file. The
   - It clones gnix to `~/gnix`, unless it runs from a checkout.
   - It clones `gnix-host-<host>` into `hosts/<host>`. If the clone fails, it
     offers `gh auth login` and retries.
+  - On macOS, with a host flake, it installs Homebrew if missing.
   - It then runs `nix run`.
 
 ## Architecture

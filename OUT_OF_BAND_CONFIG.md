@@ -31,14 +31,6 @@ SSH_AUTH_SOCK=~/Library/Group\ Containers/2BUA8C4S2C.com.1password/t/agent.sock 
 
 ## macOS
 
-### Before the first `nix run`
-
-Install [Homebrew](https://brew.sh). nix-darwin doesn't install it, and the
-darwin role's casks are installed through `brew bundle` during activation.
-
-`scripts/install` installs [Determinate Nix](https://docs.determinate.systems/)
-if it's missing. nix-darwin doesn't manage Nix itself.
-
 ### After the first `nix run`
 
 Log out and back in so the keyboard and shortcut settings take effect.
@@ -54,9 +46,3 @@ Under `System Settings -> Privacy & Security`:
 - `Accessibility`: Vicinae, for pasting, snippet expansion, and window
   switching. `Full Disk Access` (optional) lets its file search cover the whole
   disk. Vicinae's first-run onboarding window asks for both.
-
-### Vicinae
-
-Vicinae replaces Raycast and needs no setup beyond the permissions above.
-`ctrl+space` toggles it, and Spotlight moves to `ctrl+cmd+space`. The Kitty and
-Vim Pad script commands are installed in `~/.local/share/vicinae/scripts`.

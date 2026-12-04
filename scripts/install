@@ -79,5 +79,12 @@ if [[ ! -e $hostdir/flake.nix ]]; then
   fi
 fi
 
+if [[ $(uname) == Darwin && -e $hostdir/flake.nix ]] \
+  && [[ ! -x /opt/homebrew/bin/brew && ! -x /usr/local/bin/brew ]]; then
+  echo "==> installing Homebrew"
+  sudo -v
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
 echo "==> running $gnix"
 exec "${nixx[@]}" run "$gnix" -- "$@"

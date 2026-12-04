@@ -53,8 +53,8 @@ outputs = { gnix, ... }@inputs: gnix.lib.mkHost {
 The host imports `gnix.darwinModules.desktop`, with Home Manager on
 `gnix.homeModules.darwin`.
 
-- Install [Determinate Nix](https://docs.determinate.systems/) and
-  [Homebrew](https://brew.sh) first. Determinate owns Nix (`nix.enable = false`).
+- The installer adds Determinate Nix and Homebrew. Determinate owns Nix
+  (`nix.enable = false`).
 - The Mac owns its hostname. Name the host directory after
   `scutil --get LocalHostName`.
 - After the first `nix run`, finish the macOS steps in
