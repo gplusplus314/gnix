@@ -49,6 +49,14 @@ in
     })
   ];
 
+  # Vicinae checks this marker before registering a second macOS login item.
+  home.activation.vicinaeLoginItem = lib.mkIf (isDarwin && pkgs.stdenv.hostPlatform.isAarch64) (
+    lib.hm.dag.entryBetween [ "setupLaunchAgents" ] [ "writeBoundary" ] ''
+      run mkdir -p "${config.xdg.stateHome}/vicinae"
+      run touch "${config.xdg.stateHome}/vicinae/login-item-registered"
+    ''
+  );
+
   # macOS attributes Accessibility requests to the executable started by launchd.
   launchd.agents.vicinae.config = lib.mkIf (isDarwin && pkgs.stdenv.hostPlatform.isAarch64) {
     ProgramArguments = lib.mkForce [ "/Applications/Vicinae.app/Contents/MacOS/Vicinae" ];

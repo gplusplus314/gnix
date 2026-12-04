@@ -1,7 +1,18 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
-  kitty = config.programs.kitty.package;
+  copyApps = config.targets.darwin.copyApps;
+  kittyApp =
+    if copyApps.enable then
+      "${config.home.homeDirectory}/${copyApps.directory}/kitty.app"
+    else
+      "${config.programs.kitty.package}/Applications/kitty.app";
+  openKitty = "/usr/bin/open -n -a ${lib.escapeShellArg kittyApp} --args";
 
   script =
     name: title: body:
@@ -30,11 +41,11 @@ in
 {
   xdg.dataFile = {
     "vicinae/scripts/kitty.sh".source = script "kitty" "Kitty" ''
-      exec ${kitty}/bin/kitty --single-instance -d "$HOME"
+      exec ${openKitty} --single-instance -d "$HOME"
     '';
 
     "vicinae/scripts/vim-pad.sh".source = script "vim-pad" "Vim Pad" ''
-      exec ${kitty}/bin/kitty -o "map=kitty_mod+t no_op" -o tab_bar_min_tabs=2 --session ${vimPadSession}
+      exec ${openKitty} -o "map=kitty_mod+t no_op" -o tab_bar_min_tabs=2 --session ${vimPadSession}
     '';
   };
 }
