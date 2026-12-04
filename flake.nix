@@ -193,10 +193,26 @@
             ];
             text = builtins.readFile ./scripts/apply.sh;
           };
+
+          updateDrv = pkgs.writeShellApplication {
+            name = "gnix-update";
+            runtimeInputs = [
+              pkgs.git
+              pkgs.gawk
+              pkgs.coreutils
+              applyDrv
+            ];
+            excludeShellChecks = [
+              "SC2016"
+              "SC2329"
+            ];
+            text = builtins.readFile ./scripts/update.sh;
+          };
         in
         rec {
           apply = app "Rebuild this machine's host flake, or apply the portable config" applyDrv;
           portable = app "Apply the portable home config" portableDrv;
+          update = app "Update gnix and this host's inputs, apply, commit and push the locks" updateDrv;
           default = apply;
         };
     in

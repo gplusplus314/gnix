@@ -1,20 +1,19 @@
-#!/usr/bin/env bash
-# Updates gnix and the current host's flake inputs, applies, then commits and
-# pushes both lock files, and prints a summary. Lock files are committed if the
-# new system was activated, even if some services failed to restart.
-#
-# Usage:
-#   scripts/update          # host from hostname, flake at hosts/<hostname>
-#   scripts/update <host>
-set -euo pipefail
+#   nix run .#update                  # update gnix + hosts/<hostname>, apply, commit + push locks
+#   nix run .#update -- <host>
 
-gnix="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+gnix="${GNIX:-$(git rev-parse --show-toplevel 2>/dev/null || true)}"
+if [[ -n $gnix && $(basename "$(dirname "$gnix")") == hosts ]]; then
+  gnix="$(dirname "$(dirname "$gnix")")"
+fi
+[[ -n $gnix ]] || { echo "run inside a gnix checkout or set GNIX" >&2; exit 1; }
+
 if [[ $# -gt 0 ]]; then
   host="$1"
 elif [[ $(uname) == Darwin ]]; then
   host="$(scutil --get LocalHostName)"
 else
-  host="$(hostname -s)"
+  host="$(uname -n)"
+  host="${host%%.*}"
 fi
 hostdir="$gnix/hosts/$host"
 
@@ -90,7 +89,7 @@ summary() {
       "gnix:" "$gnix_status${gnix_inputs:+ (inputs: $gnix_inputs)}" \
       "$host:" "$host_status${host_inputs:+ (inputs: $host_inputs)}"
     if ((rc != 0)) && [[ -z $hint ]]; then
-      hint="fix the error above, then rerun scripts/update"
+      hint="fix the error above, then rerun nix run .#update"
     fi
     [[ -z $hint ]] || printf '  %-8s %s\n' "next:" "$hint"
   } >&2
@@ -112,7 +111,7 @@ fi
 echo "==> applying $host" >&2
 before="$(current_system)"
 apply_rc=0
-GNIX="$gnix" nix run "$gnix" -- --host "$host" || apply_rc=$?
+GNIX="$gnix" gnix-apply --host "$host" || apply_rc=$?
 after="$(current_system)"
 name="${after#/nix/store/*-}"
 
@@ -140,6 +139,6 @@ else
   host_status="gnix not re-pinned (gnix commit/push failed)"
 fi
 if ((result != 0)); then
-  hint="${hint:+$hint; }fix the commit/push error above, then rerun scripts/update"
+  hint="${hint:+$hint; }fix the commit/push error above, then rerun nix run .#update"
 fi
 exit "$result"

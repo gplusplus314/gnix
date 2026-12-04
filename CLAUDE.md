@@ -20,7 +20,7 @@ nix fmt                          # format (nixfmt-tree via treefmt)
 nix flake check --no-build       # evaluate all outputs (also a pre-commit hook)
 nix run                          # rebuild this machine's hosts/<hostname> against this checkout
 nix run . -- test                # any rebuild action; also --host <name>, extra flags pass through
-scripts/update                   # update gnix + hosts/<hostname> inputs, apply, commit + push locks
+nix run .#update                 # update gnix + hosts/<hostname> inputs, apply, commit + push locks
 scripts/portable                 # install Nix if missing, then run the portable app
 nix build .#homeConfigurations.portable.activationPackage --impure   # build only
 ```
