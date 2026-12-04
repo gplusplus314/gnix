@@ -33,10 +33,10 @@ environment, so anything touching `homeConfigurations.portable*` needs
 `nixos-rebuild` or `darwin-rebuild` under sudo on `hosts/<host>`, with the gnix
 input overridden by this checkout: tracked files only, dirty included. It
 works from anywhere in the checkout, including inside a host repo. With no
-host flake for the auto-detected host and no `/run/current-system` (not NixOS
-or nix-darwin), it asks whether to run `apps.<system>.portable`
-(`scripts/portable.sh`) instead, or runs it without asking when there is no
-terminal. `scripts/install` installs Nix if missing, then runs `nix run`.
+host flake, it asks whether to run `apps.<system>.portable`
+(`scripts/portable.sh`) instead; with no terminal, it runs it without asking
+unless `/run/current-system` exists (NixOS or nix-darwin). `scripts/install`
+installs Nix if missing, then runs `nix run`.
 
 Pre-commit hooks: treefmt, ripsecrets, `nix flake check --no-build`, and a
 `private-paths` guard that rejects staged paths under `hosts/`, `secrets/`, or
