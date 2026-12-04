@@ -14,6 +14,7 @@
   security.pam.services.sudo_local.touchIdAuth = true;
 
   programs.fish.enable = true;
+  programs.zsh.enable = false;
 
   services.jankyborders = {
     enable = true;

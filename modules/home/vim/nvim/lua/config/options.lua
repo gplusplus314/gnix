@@ -21,10 +21,6 @@ vim.diagnostic.config({
   float = { source = true },
 })
 
-if vim.fn.executable("zsh") == 1 then
-  vim.o.shell = "zsh"
-end
-
 if _G.config_mode == "pager" then
   vim.opt.number = false
   vim.opt.relativenumber = false
