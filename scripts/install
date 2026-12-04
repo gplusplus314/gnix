@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Installs gnix on any Linux or macOS machine: the host flake at
+# hosts/<hostname> if there is one, otherwise the portable config.
+#
+# Usage:
+#   scripts/install [--host <name>]
+#   curl -fsSL https://raw.githubusercontent.com/gplusplus314/gnix/main/scripts/install | bash
+set -euo pipefail
+
+if SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd)" \
+   && [[ -f "$SCRIPT_ROOT/flake.nix" ]]; then
+  REF="path:$SCRIPT_ROOT"
+  export GNIX="$SCRIPT_ROOT"
+else
+  REF="github:gplusplus314/gnix"
+fi
+
+if ! command -v nix >/dev/null 2>&1; then
+  echo "==> installing Nix"
+  curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix \
+    | sh -s -- install --no-confirm
+fi
+
+if ! command -v nix >/dev/null 2>&1; then
+  for p in /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh \
+           "$HOME/.nix-profile/etc/profile.d/nix.sh"; do
+    # shellcheck disable=SC1090
+    [[ -e "$p" ]] && { set +u; . "$p"; set -u; }
+  done
+fi
+command -v nix >/dev/null 2>&1 \
+  || { echo "nix not on PATH after install; open a new shell and re-run" >&2; exit 1; }
+
+echo "==> running $REF"
+exec nix --extra-experimental-features "nix-command flakes" run "$REF" -- "$@"

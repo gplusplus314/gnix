@@ -21,7 +21,7 @@ nix flake check --no-build       # evaluate all outputs (also a pre-commit hook)
 nix run                          # rebuild this machine's hosts/<hostname> against this checkout
 nix run . -- test                # any rebuild action; also --host <name>, extra flags pass through
 nix run .#update                 # update gnix + hosts/<hostname> inputs, apply, commit + push locks
-scripts/portable                 # install Nix if missing, then run the portable app
+scripts/install [--host <name>]  # install Nix if missing, then nix run (also curl | bash)
 nix build .#homeConfigurations.portable.activationPackage --impure   # build only
 ```
 
@@ -34,8 +34,9 @@ environment, so anything touching `homeConfigurations.portable*` needs
 input overridden by this checkout: tracked files only, dirty included. It
 works from anywhere in the checkout, including inside a host repo. With no
 host flake for the auto-detected host and no `/run/current-system` (not NixOS
-or nix-darwin), it runs `apps.<system>.portable` (`scripts/portable.sh`)
-instead. `scripts/portable` installs Nix if missing, then runs that app.
+or nix-darwin), it asks whether to run `apps.<system>.portable`
+(`scripts/portable.sh`) instead, or runs it without asking when there is no
+terminal. `scripts/install` installs Nix if missing, then runs `nix run`.
 
 Pre-commit hooks: treefmt, ripsecrets, `nix flake check --no-build`, and a
 `private-paths` guard that rejects staged paths under `hosts/`, `secrets/`, or
@@ -48,7 +49,7 @@ key/env-looking filenames.
     (`desktop`), and `darwinModules` (`desktop`) expose the role profiles in
     `profiles/` by name, so host flakes don't depend on this repo's layout.
   - `homeConfigurations.portable{,-darwin,-linux-desktop}` are built by
-    the `portable` app, via `nix run` or `scripts/portable` (also runnable
+    the `portable` app, via `nix run` or `scripts/install` (also runnable
     via `curl | bash` from GitHub).
   - `lib.mkHost { hostName, nixos?, darwin?, home?, inputs? }` produces a host
     flake's `nixosConfigurations.<host>`, `darwinConfigurations.<host>`,

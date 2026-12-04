@@ -246,7 +246,7 @@
         linux-desktop = ./profiles/home/linux-desktop.nix;
       };
 
-      # Built by scripts/portable. Machine-specific entries should be in
+      # Built by the portable app. Machine-specific entries should be in
       # private host repos, not here.
       #   portable               = headless CLI, any OS
       #   portable-darwin        = macOS with GUI apps

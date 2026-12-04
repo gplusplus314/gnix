@@ -23,8 +23,16 @@ fi
 hostdir="$gnix/hosts/$host"
 if [[ -z $gnix || ! -e $hostdir/flake.nix ]]; then
   if [[ -z $explicit && ! -e /run/current-system ]]; then
-    echo "==> no host flake for $host; applying the portable config" >&2
-    exec gnix-portable
+    if [[ ! -t 1 || ! -r /dev/tty ]]; then
+      echo "==> no host flake for $host; applying the portable config" >&2
+      exec gnix-portable
+    fi
+    printf 'No host flake for %s. Install the portable config? [y/N] ' "$host"
+    read -r reply </dev/tty || reply=""
+    case "$reply" in
+      [yY] | [yY][eE][sS]) exec gnix-portable ;;
+    esac
+    exit 1
   fi
   echo "no host flake at $hostdir; run inside a gnix checkout or set GNIX" >&2
   exit 1
@@ -44,6 +52,7 @@ fi
 
 echo "==> $action $host, gnix from $gnix" >&2
 exec sudo "$rebuild" "$action" \
+  --option extra-experimental-features "nix-command flakes" \
   --flake "$hostdir#$host" \
   --override-input gnix "$gnix" \
   --no-write-lock-file \
