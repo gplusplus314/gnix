@@ -3,7 +3,6 @@
 {
   homebrew = {
     enable = true;
-    # Leaves brews and casks installed outside this list (e.g. by IT) alone.
     onActivation.cleanup = "none";
     taps = [ "hillyu/tap" ];
     casks = [

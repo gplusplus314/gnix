@@ -42,7 +42,6 @@
     screensaver.askForPasswordDelay = 10;
 
     CustomUserPreferences = {
-      # Cursor blink periods long enough that it effectively doesn't blink.
       NSGlobalDomain = {
         NSTextInsertionPointBlinkPeriod = 10000.0;
         NSTextInsertionPointBlinkPeriodOn = 10000.0;

@@ -216,8 +216,7 @@
       # nixosConfigurations.<hostname>.
       #
       # `darwin` (a nix-darwin module) should configure
-      # darwinConfigurations.<hostname>. networking.hostName is left unset, so
-      # the machine (or its MDM) keeps its own.
+      # darwinConfigurations.<hostname>. networking.hostName is left unset.
       #
       # `home` ({ user, system, modules }, or standalone home-manager for
       # non-NixOS machines) should configure

@@ -39,7 +39,6 @@ let
     ++ lib.range 222 232;
 in
 {
-  # System Settings > Keyboard > Keyboard Shortcuts.
   system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys =
     lib.genAttrs (map toString disabled) (_: {
       enabled = false;
