@@ -40,7 +40,6 @@
     {
       self,
       nixpkgs,
-      nixpkgs-unstable,
       home-manager,
       ...
     }@inputs:
@@ -55,18 +54,9 @@
           inputs ? gnixInputs,
         }:
         home-manager.lib.homeManagerConfiguration {
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-            overlays = [
-              (final: prev: {
-                unstable = import nixpkgs-unstable {
-                  inherit system;
-                  config.allowUnfree = true;
-                };
-              })
-            ];
-          };
+          pkgs = import nixpkgs (
+            { inherit system; } // (import ./modules/common/nixpkgs.nix { inputs = gnixInputs; }).nixpkgs
+          );
           extraSpecialArgs = {
             inherit inputs user;
             gnix = self;
