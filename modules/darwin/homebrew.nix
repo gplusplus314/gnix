@@ -1,4 +1,4 @@
-{ ... }:
+{ lib, pkgs, ... }:
 
 {
   homebrew = {
@@ -7,6 +7,7 @@
     casks = [
       "karabiner-elements"
       "obsidian"
-    ];
+    ]
+    ++ lib.optional pkgs.stdenv.hostPlatform.isAarch64 "vicinae";
   };
 }

@@ -33,6 +33,12 @@ in
     })
 
     (lib.mkIf isDarwin {
+      # Keep the publisher-signed app intact so macOS can identify permission requests.
+      package = lib.mkIf pkgs.stdenv.hostPlatform.isAarch64 (
+        pkgs.writeShellScriptBin "vicinae" ''
+          exec /Applications/Vicinae.app/Contents/MacOS/vicinae-cli "$@"
+        ''
+      );
       launchd.enable = true;
       # Control+Space: on macOS, vicinae's "super" is the Control key.
       settings.global_shortcuts.toggle = "super+space";

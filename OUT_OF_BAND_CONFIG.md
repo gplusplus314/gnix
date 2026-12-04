@@ -60,5 +60,5 @@ Under `System Settings -> Privacy & Security`:
   (`karabiner_grabber` / Karabiner-Core-Service). Also approve its driver
   extension under `General -> Login Items & Extensions -> Driver Extensions`.
 - `Accessibility`: Vicinae, for pasting, snippet expansion, and window
-  switching. `Full Disk Access` (optional) lets its file search cover the whole
+  switching. On Apple Silicon, select `/Applications/Vicinae.app`. `Full Disk Access` (optional) lets its file search cover the whole
   disk. Vicinae's first-run onboarding window asks for both.
