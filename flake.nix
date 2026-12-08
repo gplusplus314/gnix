@@ -179,11 +179,23 @@
             text = builtins.readFile ./scripts/portable.sh;
           };
 
+          temporaryDrv = pkgs.writeShellApplication {
+            name = "gnix-temporary";
+            runtimeInputs = [
+              pkgs.git
+              pkgs.jq
+              pkgs.curl
+              pkgs.coreutils
+            ];
+            text = builtins.readFile ./scripts/temporary.sh;
+          };
+
           applyDrv = pkgs.writeShellApplication {
             name = "gnix-apply";
             runtimeInputs = [
               pkgs.git
               portableDrv
+              temporaryDrv
               (
                 if pkgs.stdenv.hostPlatform.isDarwin then
                   nix-darwin.packages.${system}.darwin-rebuild
@@ -214,6 +226,7 @@
         rec {
           apply = app "Rebuild this machine's host flake, or apply the portable config" applyDrv;
           portable = app "Apply the portable home config" portableDrv;
+          temporary = app "Check temporary workarounds; fail if one has expired" temporaryDrv;
           update = app "Update gnix and this host's inputs, apply, commit and push the locks" updateDrv;
           default = apply;
         };
@@ -258,6 +271,9 @@
         portable-darwin = mkPortable ./profiles/home/darwin.nix;
         portable-linux-desktop = mkPortable ./profiles/home/linux-desktop.nix;
       };
+
+      # Read by scripts/temporary.sh.
+      lib.temporary = (import ./modules/common/temporary { inputs = gnixInputs; }).status;
 
       # Entry point for a private per-host flake, whose whole flake.nix is:
       #

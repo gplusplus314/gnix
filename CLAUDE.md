@@ -20,6 +20,10 @@ rebuilds against its host flake.
   or build.
 - Run `nix fmt` before you commit. `.editorconfig` sets 2-space indent for Nix
   and Lua.
+- Put a temporary nixpkgs-unstable workaround in
+  `modules/common/temporary/<id>.nix` under a `# gnix-temporary:` marker.
+  `nix run` fails once it expires; remove it with the `gnix-cleanup-temporary`
+  skill.
 
 ## Commands
 
@@ -28,6 +32,7 @@ nix develop                                # once: install the pre-commit hooks
 nix fmt                                    # format with nixfmt-tree
 nix flake check --no-build --all-systems   # evaluate every output for Linux and macOS
 nix build .#homeConfigurations.portable.activationPackage --impure
+nix run .#temporary                        # read-only: fail if a temporary workaround expired
 ```
 
 To check a host against this checkout without switching, run from
@@ -57,6 +62,7 @@ Each flake app is a `writeShellApplication` around a `scripts/*.sh` file. The
 - `apply`, also `default`, is `scripts/apply.sh`.
   - It finds the checkout with `git rev-parse` and steps out of
     `hosts/<name>`. `GNIX` overrides the checkout.
+  - It runs `temporary` first and stops if a workaround has expired.
   - The host is `scutil --get LocalHostName` on macOS and `uname -n` on Linux.
     `--host <name>` overrides it.
   - It runs `nixos-rebuild` or `darwin-rebuild` under sudo with
@@ -73,6 +79,9 @@ Each flake app is a `writeShellApplication` around a `scripts/*.sh` file. The
 - `portable` is `scripts/portable.sh`. It builds and activates
   `homeConfigurations.portable`. If you answer yes to GUI apps, it uses
   `portable-darwin` or `portable-linux-desktop` instead.
+- `temporary` is `scripts/temporary.sh`. It is read-only. It prints each
+  temporary workaround's expiry signals from `lib.temporary` and GitHub, and
+  exits 1 if one has expired.
 - `scripts/install` is plain bash because it runs before Nix exists. It is also
   the `curl | bash` entry point.
   - It installs Determinate Nix if missing.

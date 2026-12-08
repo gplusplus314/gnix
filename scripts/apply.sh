@@ -7,6 +7,10 @@ if [[ -n $gnix && $(basename "$(dirname "$gnix")") == hosts ]]; then
   gnix="$(dirname "$(dirname "$gnix")")"
 fi
 
+if [[ -n $gnix ]]; then
+  GNIX="$gnix" gnix-temporary
+fi
+
 host=
 if [[ ${1-} == --host ]]; then
   host="${2:?--host needs a name}"
