@@ -42,6 +42,7 @@ in
   imports = [
     inputs.plasma-manager.homeModules.plasma-manager
     ./autostart.nix
+    ./steam.nix
   ];
 
   programs.plasma.enable = true;

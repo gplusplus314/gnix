@@ -13,6 +13,7 @@
 #include <kwin/opengl/glshader.h>
 #include <kwin/wayland/layershell_v1.h>
 #include <kwin/wayland/surface.h>
+#include <kwin/window.h>
 
 #include <KDecoration3/Decoration>
 
@@ -169,30 +170,60 @@ bool windowMatchesType(KWin::EffectWindow *w, const QString &typeLower)
     if (it == kTypeProperty.cend()) return false;
     return w->property(it.value().constData()).toBool();
 }
+
+pid_t parentPid(pid_t pid)
+{
+    QFile f(QStringLiteral("/proc/%1/stat").arg(pid));
+    if (!f.open(QIODevice::ReadOnly)) return 0;
+    // "pid (comm) state ppid ..."; comm may itself contain spaces and parens.
+    const QByteArray stat = f.readAll();
+    const QList<QByteArray> fields = stat.mid(stat.lastIndexOf(')') + 2).split(' ');
+    return fields.size() > 1 ? fields[1].toInt() : 0;
+}
+
+// Steam runs every game under "reaper SteamLaunch AppId=<id> -- <command>".
+bool launchedBySteam(pid_t pid)
+{
+    for (int depth = 0; pid > 1 && depth < 64; ++depth, pid = parentPid(pid)) {
+        QFile f(QStringLiteral("/proc/%1/cmdline").arg(pid));
+        if (!f.open(QIODevice::ReadOnly)) return false;
+        if (f.readAll().split('\0').contains("SteamLaunch")) return true;
+    }
+    return false;
+}
 } // namespace
 
 GnixEffect::GnixEffect()
 {
+    for (KWin::EffectWindow *w : KWin::effects->stackingOrder()) {
+        trackWindow(w);
+    }
+
     connect(KWin::effects, &KWin::EffectsHandler::windowActivated,
             this, [this](KWin::EffectWindow *) {
-        requestRepaintForActive();
+        onWindowsChanged();
     });
     connect(KWin::effects, &KWin::EffectsHandler::windowAdded,
-            this, [this](KWin::EffectWindow *) {
-        requestRepaintForActive();
+            this, [this](KWin::EffectWindow *w) {
+        trackWindow(w);
+        onWindowsChanged();
     });
     connect(KWin::effects, &KWin::EffectsHandler::windowClosed,
             this, [this](KWin::EffectWindow *) {
-        requestRepaintForActive();
+        onWindowsChanged();
     });
     connect(KWin::effects, &KWin::EffectsHandler::windowDeleted,
-            this, [this](KWin::EffectWindow *) {
-        requestRepaintForActive();
+            this, [this](KWin::EffectWindow *w) {
+        m_steamGames.remove(w);
+        onWindowsChanged();
     });
     connect(KWin::effects, &KWin::EffectsHandler::stackingOrderChanged,
             this, [this]() {
-        requestRepaintForActive();
+        onWindowsChanged();
     });
+
+    connect(KWin::effects, &KWin::EffectsHandler::desktopChanged,
+            this, &GnixEffect::onWindowsChanged);
 
     connect(KWin::effects, &KWin::EffectsHandler::screenRemoved,
             this, [this](KWin::LogicalOutput *o) {
@@ -217,6 +248,7 @@ GnixEffect::GnixEffect()
             auto *o = findOverride(w);
             if (!o || !o->warp) return;
         }
+        if (sharesDesktopWithSteam(w)) return;
         const QRectF geo = w->frameGeometry();
         if (geo.isEmpty()) return;
 
@@ -445,6 +477,73 @@ void GnixEffect::reconfigure(ReconfigureFlags /*flags*/)
     KWin::effects->addRepaintFull();
 }
 
+void GnixEffect::trackWindow(KWin::EffectWindow *w)
+{
+    if (!w->isNormalWindow() && !w->isDialog()) return;
+    auto *window = w->window();
+    if (!window) return;
+    connect(window, &KWin::Window::windowClassChanged, this, &GnixEffect::onWindowsChanged);
+    connect(window, &KWin::Window::desktopsChanged, this, &GnixEffect::onWindowsChanged);
+    connect(window, &KWin::Window::minimizedChanged, this, &GnixEffect::onWindowsChanged);
+    if (!launchedBySteam(w->pid())) return;
+    m_steamGames.insert(w);
+    // Krohnkite's floatSkipPagerWindows floats these.
+    window->setSkipPager(true);
+}
+
+bool GnixEffect::isSteamWindow(KWin::EffectWindow *w) const
+{
+    if (w->isDeleted() || w->isMinimized()) return false;
+    if (!w->isNormalWindow() && !w->isDialog()) return false;
+    if (m_steamGames.contains(w)) return true;
+    const QStringList cls = w->windowClass().toLower().split(QLatin1Char(' '), Qt::SkipEmptyParts);
+    for (const QString &part : cls) {
+        if (part == QLatin1String("steam") || part.startsWith(QLatin1String("steam_app_"))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool GnixEffect::sharesDesktopWithSteam(KWin::EffectWindow *w) const
+{
+    const auto desktops = w->desktops();
+    for (KWin::EffectWindow *other : KWin::effects->stackingOrder()) {
+        if (!isSteamWindow(other)) continue;
+        // Layer-shell surfaces and pinned windows have no desktop of their own.
+        if (desktops.isEmpty()) {
+            if (other->isOnCurrentDesktop()) return true;
+            continue;
+        }
+        for (KWin::VirtualDesktop *d : desktops) {
+            if (other->isOnDesktop(d)) return true;
+        }
+    }
+    return false;
+}
+
+bool GnixEffect::activeSharesDesktopWithSteam() const
+{
+    auto *active = KWin::effects->activeWindow();
+    if (!active) return false;
+    if (m_steamCheckedFor != active) {
+        m_steamCheckResult = sharesDesktopWithSteam(active);
+        m_steamCheckedFor = active;
+    }
+    return m_steamCheckResult;
+}
+
+void GnixEffect::onWindowsChanged()
+{
+    m_steamCheckedFor = nullptr;
+    requestRepaintForActive();
+}
+
+bool GnixEffect::blocksDirectScanout() const
+{
+    return !activeSharesDesktopWithSteam();
+}
+
 bool GnixEffect::isRelevantWindow(KWin::EffectWindow *w) const
 {
     if (!w->isOnCurrentDesktop()) return false;
@@ -508,6 +607,7 @@ bool GnixEffect::needsBorderForActive(KWin::LogicalOutput *screen,
     activeOut = KWin::effects->activeWindow();
     if (!activeOut) return false;
     if (activeOut->screen() != screen) return false;
+    if (activeSharesDesktopWithSteam()) return false;
     if (!isRelevantWindow(activeOut)) return false;
     if (auto *o = findOverride(activeOut); o && o->skip) return false;
 

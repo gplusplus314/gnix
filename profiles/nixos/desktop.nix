@@ -13,6 +13,7 @@
     ../../modules/nixos/musescore.nix
     ../../modules/nixos/nix-ld.nix
     ../../modules/nixos/plasma.nix
+    ../../modules/nixos/steam.nix
     inputs.pia-desktop.nixosModules.pia-desktop
   ];
 

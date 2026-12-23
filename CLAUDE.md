@@ -117,6 +117,9 @@ Layout:
 - `modules/common/nixpkgs.nix` sets `allowUnfree` and the `pkgs.unstable`
   overlay for nixpkgs-unstable packages. The base is the pinned stable release.
   The NixOS role, the darwin role, and standalone home configs share it.
+- `modules/nixos/steam.nix` defines `gnix.steam.enable`. Window placement and
+  tiling exemptions are in `modules/home/plasma/steam.nix`; the KWin effect
+  detects native games by their `SteamLaunch` ancestor process.
 - `modules/nixos/debug.nix` defines `gnix.debug.enable`. The
   `checks.*.debug-disabled` from `mkHost` throws if a host leaves it on.
 - `modules/home/plasma/` builds a C++ KWin effect with CMake, a KWin script, and

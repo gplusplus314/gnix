@@ -7,6 +7,7 @@
 #include <QMarginsF>
 #include <QRect>
 #include <QRegion>
+#include <QSet>
 #include <QString>
 
 #include <chrono>
@@ -38,6 +39,8 @@ public:
                      KWin::LogicalOutput *screen) override;
 
     void reconfigure(ReconfigureFlags flags) override;
+
+    bool blocksDirectScanout() const override;
 
     enum class WarpAnchor {
         Center,
@@ -77,6 +80,11 @@ private:
         QColor color;
     };
 
+    void trackWindow(KWin::EffectWindow *w);
+    bool isSteamWindow(KWin::EffectWindow *w) const;
+    bool sharesDesktopWithSteam(KWin::EffectWindow *w) const;
+    bool activeSharesDesktopWithSteam() const;
+    void onWindowsChanged();
     bool isRelevantWindow(KWin::EffectWindow *w) const;
     bool needsBorderForActive(KWin::LogicalOutput *screen,
                               KWin::EffectWindow *&activeOut) const;
@@ -105,4 +113,11 @@ private:
     std::vector<WindowOverride> m_overrides;
 
     QHash<KWin::LogicalOutput *, QRegion> m_lastDrawnRegions;
+
+    // Windows of processes Steam launched.
+    QSet<KWin::EffectWindow *> m_steamGames;
+
+    // Cached activeSharesDesktopWithSteam(); onWindowsChanged() clears it.
+    mutable KWin::EffectWindow *m_steamCheckedFor = nullptr;
+    mutable bool m_steamCheckResult = false;
 };
