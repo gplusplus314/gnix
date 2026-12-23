@@ -241,7 +241,7 @@ in
 
     # KWin: changed bindings
     "kwin"."Kill Window" = "Meta+Shift+Q"; # was Meta+Ctrl+Esc
-    "kwin"."Window Close" = "Ctrl+Q"; # was Alt+F4
+    "kwin"."Window Close" = "Meta+Q"; # was Alt+F4
 
     # KWin: disabled defaults
     "kwin"."Edit Tiles" = [ ];
